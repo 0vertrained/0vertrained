@@ -11,11 +11,13 @@ Open to roles in San Francisco, remote or New Mexico.<br>[Portfolio](https://0ve
 
 I work with coding agents every day. I set the architecture and the tests myself, check what comes back, and publish what fails.
 
+Three posts on what that taught me:<br>[I built a nine-role agent team. One agent did the job.](https://0vertrained.github.io/writing/one-agent/)<br>[The router I didn’t ship.](https://0vertrained.github.io/writing/router/)<br>[What 600 hospital staff taught me about AI interfaces](https://0vertrained.github.io/writing/hospital/)
+
 <details>
 <summary>All eight in words, with the code</summary>
 <br>
 
-**Ensemble.** A team of AI agents that writes software. It solved 11 of 11 real open-source changes, scored by tests it never saw. So did one agent, for a quarter of the cost, and now every job goes to one agent first.<br>[Code](https://github.com/0vertrained/Ensemble) · [Case study](https://0vertrained.github.io/work/ensemble/) · [Watch a run](https://0vertrained.github.io/ensemble/)
+**Ensemble.** A team of AI agents that writes software. It has solved 27 of 27 real open-source changes, scored by tests it never saw. On the first 11 one agent did as well as the team, for a quarter of the cost, so now every job goes to one agent first.<br>[Code](https://github.com/0vertrained/Ensemble) · [Case study](https://0vertrained.github.io/work/ensemble/) · [Watch a run](https://0vertrained.github.io/ensemble/)
 
 **0VERTRAINED.** A training app for people who lift and race. It weighs last night against your own last two weeks and says how hard to train today. A reason to rest can only make the answer more cautious.<br>[Code](https://github.com/0vertrained/0vertrained.exe) · [Case study](https://0vertrained.github.io/work/overtrained/) · [Demo](https://0vertrained.com/#/demo)
 
