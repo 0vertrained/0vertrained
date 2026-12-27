@@ -1,0 +1,49 @@
+name: The light in Santa Fe
+
+# Draws the wall at the top of the profile again, in the light Santa Fe has now, and puts the two pictures on the
+# branch "live". That branch only ever has one commit, so the repository doesn't grow by an hour's picture every hour.
+on:
+  schedule:
+    - cron: "7 * * * *"
+    - cron: "37 11-14,23,0-3 * * *" # twice an hour around sunrise and sunset, when the light turns quickly
+  push:
+    branches: [main]
+    paths: [light/**, .github/workflows/light.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: light
+  cancel-in-progress: true
+
+jobs:
+  photograph:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The code that draws the light is the portfolio's own. Held at one commit, so a change there can't break this.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 0vertrained/0vertrained.github.io
+          ref: f46f84be44e70579f01f70a57fbd920fa4c18618
+          path: portfolio
+          sparse-checkout: |
+            assets/js
+            assets/fonts
+            assets/img/land
+          persist-credentials: false
+      - run: npm ci --prefix light --no-audit --no-fund
+      - run: node light/photograph.mjs portfolio "$RUNNER_TEMP/live"
+      - name: Put the pictures on the branch "live"
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/live"
+          git init --quiet --initial-branch live
+          git add wide.webp narrow.webp
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet --message "Santa Fe, $(TZ=America/Denver date '+%B %-d, %-I:%M %p')"
+          git push --quiet --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" live
