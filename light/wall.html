@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>The wall</title>
+<link rel="icon" href="data:,">
+<!-- The picture at the top of the profile. The light, the land and the letters are drawn by the portfolio's own
+     code (0vertrained.github.io, assets/js/), which photograph.mjs serves from the root of this page's address.
+     window.photograph(shape, at) draws the wall as it is lit at that instant and resolves when it is on the page. -->
+<style>
+  @font-face { font-family: "Archivo"; src: url("/assets/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+  @font-face { font-family: "Archivo Relief"; src: url("/assets/fonts/archivo.woff2") format("woff2"); font-weight: 900; font-stretch: 125%; }
+  html, body { margin: 0; background: transparent; }
+  .wall { position: relative; overflow: hidden; border-radius: 8px; }
+  canvas { display: block; }
+  p { position: absolute; margin: 0; font-family: "Archivo"; -webkit-font-smoothing: antialiased; }
+  .says { color: var(--ink); font-weight: 680; font-stretch: 106%; line-height: 1.06; letter-spacing: -0.014em; text-wrap: balance; }
+  .clock { color: var(--sky-ink); font-weight: 600; font-stretch: 102%; line-height: 1.3; font-variant-numeric: tabular-nums; }
+
+  .wide .says { left: 0; right: 0; top: 329px; font-size: 40px; text-align: center; }
+  .wide .clock { left: 20px; top: 15px; font-size: 14px; }
+  .narrow .says { left: 24px; right: 20px; top: 283px; font-size: 38px; }
+  .narrow .clock { left: 20px; top: 14px; font-size: 16px; }
+</style>
+<div class="wall">
+  <canvas></canvas>
+  <p class="clock"></p>
+  <p class="says">I build AI that has to show its work.</p>
+</div>
+<script type="module">
+  import { WALL_AZ, createScene, lightingAt, skyAt, surfaces } from "/assets/js/scene.js";
+  import { luminance } from "/assets/js/palette.js";
+  import { photographsFor } from "/assets/js/land.js";
+  import { SANTA_FE } from "/assets/js/sky.js";
+
+  // Sizes are in CSS pixels. `scale` is how many of them go to a degree of the view, `pan` how many degrees the
+  // view is turned from the high peaks.
+  const SHAPES = {
+    wide: { width: 846, height: 402, scale: 34.5, pan: -1.6, horizon: 250, parapet: 288, cap: 136, most: 700 },
+    narrow: { width: 366, height: 394, scale: 26, pan: -4.5, horizon: 224, parapet: 254, cap: 80, most: 318 },
+  };
+  const clock = new Intl.DateTimeFormat("en-US", { timeZone: SANTA_FE.timeZone, hour: "numeric", minute: "2-digit" });
+
+  const wall = document.querySelector(".wall");
+  const canvas = document.querySelector("canvas");
+  const scene = createScene(canvas, { software: true });
+  scene.addStars(await import("/assets/js/stars.js"));
+  await Promise.all([document.fonts.load('900 100px "Archivo Relief"'), document.fonts.load('680 42px "Archivo"')]);
+
+  async function photograph(name) {
+    if (scene.hasPhoto(name)) return;
+    const image = new Image();
+    image.src = `/assets/img/land/${name}.webp`;
+    await image.decode();
+    scene.addPhoto(name, image);
+  }
+
+  // Dark words on what is light, light words on what is dark, and pure black or white where it is in between: the
+  // portfolio's own rule (inkFor in day.js), which keeps every line at 4.5:1 or better.
+  function inkOn(light) {
+    const dark = light < 0.179;
+    const contrast = dark ? 0.91 / (light + 0.05) : (light + 0.05) / 0.0601;
+    const pure = Math.min(1, Math.max(0, (6.5 - contrast) / 1.5));
+    return `rgb(${(dark ? [238, 241, 236] : [20, 26, 33]).map((v) => Math.round(v + ((dark ? 255 : 0) - v) * pure)).join(" ")})`;
+  }
+
+  window.photograph = async (name, at) => {
+    const { width, height, scale, pan, horizon, parapet, cap, most } = SHAPES[name];
+    const ratio = devicePixelRatio;
+    const date = new Date(at);
+    const lit = lightingAt(date);
+    const az = WALL_AZ + pan;
+    wall.className = `wall ${name}`;
+    wall.style.width = canvas.style.width = `${width}px`;
+    wall.style.height = canvas.style.height = `${height}px`;
+    scene.resize({ width: Math.round(width * ratio), height: Math.round(height * ratio), ratio, scale: scale * ratio, from: az - 21, to: az + 21 });
+
+    const land = photographsFor(lit.sun, { still: true });
+    await Promise.all(land.map(([photo]) => photograph(photo)));
+    scene.draw({
+      lit,
+      az,
+      horizon: horizon * ratio,
+      parapet: parapet * ratio,
+      word: scene.cast("RAMI", { cap: cap * ratio, maxWidth: most * ratio }),
+      letters: [...("RAMI")].map(() => [0, 1]),
+      land,
+      clear: [0, 1],
+    });
+    scene.finish();
+
+    // The time stands in the sky, whose colour changes across it, so its own corner is what counts.
+    const corner = skyAt(lit, (horizon - 24) / scale, az - (width / 2 - 75) / scale);
+    wall.style.setProperty("--ink", inkOn(surfaces(lit).wallLight));
+    wall.style.setProperty("--sky-ink", inkOn(luminance(corner)));
+    document.querySelector(".clock").textContent = `Santa Fe, ${clock.format(date).replace(/\s?([AP])M$/, (_, x) => ` ${x.toLowerCase()}m`)}`;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    return { width, height, sun: lit.sun.elevation };
+  };
+  document.title = "ready";
+</script>
+</html>
